@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  mysql:
+    build: ./mysql
+    container_name: class-manage-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: class_manage
+      MYSQL_USER: classmanage
+      MYSQL_PASSWORD: classmanage123
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - class-manage-network
+
+  backend:
+    build: ./backend
+    container_name: class-manage-backend
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/class_manage?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: classmanage
+      SPRING_DATASOURCE_PASSWORD: classmanage123
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - class-manage-network
+
+  frontend-admin:
+    build: ./frontend-admin
+    container_name: class-manage-frontend
+    restart: always
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    networks:
+      - class-manage-network
+
+volumes:
+  mysql_data:
+
+networks:
+  class-manage-network:
+    driver: bridge
